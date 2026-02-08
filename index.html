@@ -1,0 +1,227 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TERMINAL_2099</title>
+    <style>
+        :root {
+            --blood-red: #ff3131;
+            --dark-void: #0a0a0a;
+        }
+
+        body, html {
+            background-color: var(--dark-void);
+            color: var(--blood-red);
+            font-family: 'Courier New', Courier, monospace;
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* CRT Effect Overlay */
+        body::before {
+            content: " ";
+            display: block;
+            position: absolute;
+            top: 0; left: 0; bottom: 0; right: 0;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), 
+                        linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
+            background-size: 100% 2px, 3px 100%;
+            z-index: 10;
+            pointer-events: none;
+        }
+
+        #terminal {
+            padding: 30px 20px;
+            flex-grow: 1;
+            overflow-y: auto;
+            text-shadow: 0 0 5px var(--blood-red);
+        }
+
+        .system-msg { font-weight: bold; margin-bottom: 10px; font-size: 0.8rem; opacity: 0.7; }
+        .story-text { margin-bottom: 20px; line-height: 1.5; font-size: 1.1rem; }
+        .error-msg { color: white; background: var(--blood-red); padding: 8px; display: none; margin-top: 10px; font-weight: bold; }
+
+        #input-area {
+            padding: 20px;
+            background: #000;
+            border-top: 1px solid var(--blood-red);
+            display: none; /* Hidden until ritual begins */
+            flex-direction: column;
+            z-index: 20;
+        }
+
+        input {
+            background: transparent;
+            border: none;
+            border-bottom: 2px solid var(--blood-red);
+            color: white;
+            font-family: 'Courier New', monospace;
+            font-size: 1.2rem;
+            outline: none;
+            padding: 10px 0;
+            width: 100%;
+        }
+
+        .action-btn {
+            background: var(--blood-red);
+            color: black;
+            border: none;
+            padding: 15px;
+            margin-top: 15px;
+            font-weight: bold;
+            font-family: 'Courier New', monospace;
+            text-transform: uppercase;
+            cursor: pointer;
+        }
+
+        #final-screen {
+            display: none;
+            text-align: center;
+            padding: 40px 20px;
+            overflow-y: auto;
+        }
+
+        .acrostic-item { font-size: 1.2rem; margin: 8px 0; color: white; }
+        .highlight { color: var(--blood-red); font-weight: bold; font-size: 1.6rem; text-shadow: 0 0 10px var(--blood-red); }
+
+        .glitch-anim { animation: glitch 0.2s infinite; }
+        @keyframes glitch {
+            0% { transform: translate(0); }
+            20% { transform: translate(-3px, 2px); }
+            40% { transform: translate(-3px, -2px); }
+            60% { transform: translate(3px, 2px); }
+            100% { transform: translate(0); }
+        }
+    </style>
+</head>
+<body>
+
+<div id="terminal">
+    <div id="log">
+        <div class="system-msg">[SYSTEM CRITICAL: TIMELINE DISRUPTION]</div>
+        <div class="system-msg">[LOCATION: RECOVERY TERMINAL 2099]</div>
+        <div id="story-content" class="story-text">
+            Searching for biological match...<br>
+            Found: MUSHU<br>
+            Status: THE ANCHOR SOUL<br><br>
+            Mushu... the archives are corrupted and the void is closing in. Only your memories can stabilize the breach by providing the Ciphers of the Past.
+        </div>
+        <button id="begin-btn" class="action-btn">BEGIN RITUAL</button>
+    </div>
+    <div id="error" class="error-msg">TEMPORAL MISMATCH. Try again, Mushu.</div>
+</div>
+
+<div id="final-screen">
+    <div id="summary-list"></div>
+    <h2 id="acrostic-word" style="letter-spacing: 8px; margin-top: 30px; color: white;"></h2>
+    <div class="story-text" style="margin-top:30px;">
+        "My secure timeline has been detected for restoration. There is no future without you being my Valentine, MUSHU."<br><br>
+        <strong style="font-size: 1.5rem; color: white;">Mushu, will you be my Valentine?</strong>
+    </div>
+    <div style="display: flex; gap: 10px; justify-content: center;">
+        <button class="action-btn" onclick="completeRitual()">YES</button>
+        <button class="action-btn" onclick="completeRitual()">YES</button>
+    </div>
+    <div id="final-status" style="margin-top: 30px; font-weight: bold; color: white; font-size: 1.2rem; text-shadow: 0 0 10px var(--blood-red);"></div>
+</div>
+
+<div id="input-area">
+    <input type="text" id="user-input" placeholder="Type memory..." autocomplete="off">
+    <button id="submit-btn" class="action-btn">Submit Fragment</button>
+</div>
+
+<script>
+    const questions = [
+        { q: "When Muggu wishes to convey his ultimate appreciation, he utters this prefix alongside the dominant adjective he is known to use", a: "very" },
+        { q: "Before the world changed, where did your threads first intertwine? Name the entity where you both first met.", a: "abd" },
+        { q: "Within the digital archives of a red media platform, what is the second name of a specific creator that you fancy?", a: "langue" },
+        { q: "To fortify his vessel with protein and walk by your side, Muggu began consuming a specific offering. What was it?", a: "egg" },
+        { q: "Deep within his heart, he envisions you in his favorite 'outfit.' It is a trick of the mind... what is this truth?", a: "naked" },
+        { q: "Upon what hurtling iron serpent did he bestow upon you the title of 'Land Hoe'?", a: "train" },
+        { q: "During your rituals of sustenance, you insist on sitting face-to-face. What is this _ feeling you crave?", a: "intimate" },
+        { q: "You have been watching a drama of brothers. You sometimes see Muggu in one of them, but what is the name of the *other* boy?", a: "nathan" },
+        { q: "In the Land of Salads, you gathered a specific creamy treasure to feast upon multiple times. Name it.", a: "eclair" }
+    ];
+
+    let currentStep = 0;
+    const answersProvided = [];
+
+    const storyContent = document.getElementById('story-content');
+    const inputArea = document.getElementById('input-area');
+    const userInput = document.getElementById('user-input');
+    const beginBtn = document.getElementById('begin-btn');
+    const submitBtn = document.getElementById('submit-btn');
+    const errorEl = document.getElementById('error');
+
+    beginBtn.addEventListener('click', () => {
+        beginBtn.style.display = 'none';
+        inputArea.style.display = 'flex';
+        showQuestion();
+    });
+
+    function showQuestion() {
+        storyContent.innerHTML = questions[currentStep].q;
+        userInput.value = "";
+        userInput.focus();
+    }
+
+    function checkAnswer() {
+        const val = userInput.value.toLowerCase().trim();
+        if (val === questions[currentStep].a.toLowerCase()) {
+            errorEl.style.display = "none";
+            answersProvided.push(userInput.value.trim());
+            currentStep++;
+            document.body.classList.add('glitch-anim');
+            setTimeout(() => document.body.classList.remove('glitch-anim'), 200);
+
+            if (currentStep < questions.length) {
+                showQuestion();
+            } else {
+                showFinal();
+            }
+        } else {
+            errorEl.style.display = "block";
+            document.body.style.backgroundColor = "#400";
+            setTimeout(() => document.body.style.backgroundColor = "var(--dark-void)", 150);
+        }
+    }
+
+    function showFinal() {
+        document.getElementById('terminal').style.display = "none";
+        inputArea.style.display = "none";
+        const finalScreen = document.getElementById('final-screen');
+        finalScreen.style.display = "block";
+
+        const summaryList = document.getElementById('summary-list');
+        let acrostic = "";
+        
+        answersProvided.forEach((ans) => {
+            const firstLetter = ans.charAt(0).toUpperCase();
+            acrostic += firstLetter;
+            const item = document.createElement('div');
+            item.className = "acrostic-item";
+            item.innerHTML = `<span class="highlight">${firstLetter}</span>${ans.substring(1).toLowerCase()}`;
+            summaryList.appendChild(item);
+        });
+
+        document.getElementById('acrostic-word').innerText = acrostic;
+    }
+
+    function completeRitual() {
+        const status = document.getElementById('final-status');
+        status.innerHTML = "[TIMELINE STABILIZED]<br>I LOVE YOU, MUSHU.";
+        document.body.style.animation = "none";
+        document.body.style.backgroundColor = "#1a0000";
+    }
+
+    submitBtn.addEventListener('click', checkAnswer);
+    userInput.addEventListener('keypress', (e) => { if(e.key === 'Enter') checkAnswer(); });
+</script>
+</body>
+</html>
+
